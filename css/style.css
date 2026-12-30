@@ -1,0 +1,106 @@
+/* The sea is always teal. The red of the cliffs is for "now" and for warnings. */
+:root {
+    color-scheme: light dark;
+    --ground: #edf3f3; --card: #ffffff; --line: #d5e0e1; --ink: #12303a; --text: #35505a; --faint: #5b727a;
+    --sea: #0f7a8a; --cliff: #b4472e; --cliff-soft: #fae9e3; --night: rgba(18, 48, 58, 0.06);
+    --tabs: calc(58px + env(safe-area-inset-bottom));
+}
+@media (prefers-color-scheme: dark) {
+    :root {
+        --ground: #0d1b20; --card: #15272e; --line: #28404a; --ink: #eaf3f4; --text: #bfd0d4; --faint: #8fa5ac;
+        --sea: #4bb3c1; --cliff: #ec8a6b; --cliff-soft: #3b231c; --night: rgba(0, 0, 0, 0.25);
+    }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+    margin: 0; background: var(--ground); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 16px; line-height: 1.45; font-variant-numeric: tabular-nums; -webkit-text-size-adjust: 100%;
+}
+h1, h2, h3, p, ol, ul, dl, dd { margin: 0; padding: 0; }
+ol, ul { list-style: none; }
+h1, h2, h3, strong { color: var(--ink); }
+h1 { font-size: 22px; line-height: 1.2; }
+h2 { font-size: 18px; line-height: 1.3; }
+a { color: inherit; text-underline-offset: 3px; }
+button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 2px solid var(--sea); outline-offset: 2px; }
+.small { color: var(--faint); font-size: 14px; }
+.icon { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+main { max-width: 640px; margin: 0 auto; padding: calc(16px + env(safe-area-inset-top)) 16px calc(var(--tabs) + 24px); }
+.screen { display: grid; gap: 16px; }
+.screen > * { min-width: 0; }
+.screen > header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; }
+
+/* --- Tide --- */
+#tide { border-radius: 18px; padding: 18px 0 14px; background: var(--card); overflow: hidden; }
+#tide > :not(#tide-chart) { margin-inline: 18px; }
+#tide-now { font-size: 30px; line-height: 1.15; letter-spacing: -0.01em; }
+#tide-next { margin-top: 4px; font-size: 17px; }
+#tide-chart { position: relative; margin-top: 10px; touch-action: pan-y; }
+#tide-chart svg { display: block; width: 100%; height: auto; }
+#tide-chart .night { fill: var(--night); }
+#tide-chart .grid { stroke: var(--line); stroke-width: 1; }
+#tide-chart .water { fill: var(--sea); opacity: 0.14; }
+#tide-chart .curve { fill: none; stroke: var(--sea); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+#tide-chart .now { stroke: var(--cliff); stroke-width: 1.5; }
+#tide-chart .now-dot { fill: var(--cliff); stroke: var(--card); stroke-width: 2; }
+#tide-chart text { fill: var(--faint); font-size: 12px; }
+#tide-chart .turn { fill: var(--ink); font-size: 14px; font-weight: 600; }
+#tide-chart .pointer { stroke: var(--faint); stroke-width: 1; }
+#tide-chart .pointer-dot { fill: var(--sea); stroke: var(--card); stroke-width: 2; }
+#tide-tip { position: absolute; top: 0; border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px; background: var(--card); font-size: 13px; white-space: nowrap; pointer-events: none; }
+#tide-turns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+#tide-turns li { font-size: 13px; }
+#tide-turns .past { opacity: 0.6; }
+#tide-turns strong { display: block; font-size: 17px; }
+
+/* --- Floods, weather, sea --- */
+.warning { border-radius: 14px; padding: 14px 18px; background: var(--cliff-soft); color: var(--ink); }
+.warning + .warning { margin-top: 8px; }
+.weather-now { display: flex; align-items: center; gap: 14px; }
+.weather-now .icon { flex-shrink: 0; width: 46px; height: 46px; color: var(--ink); }
+.weather-now strong { display: block; font-size: 20px; line-height: 1.25; }
+.hours { display: flex; gap: 4px; margin: 12px -16px 0; padding: 0 16px 6px; overflow-x: auto; scrollbar-width: none; }
+.hours li { flex: 0 0 54px; display: grid; justify-items: center; gap: 3px; font-size: 13px; }
+.hours .icon { width: 25px; height: 25px; color: var(--ink); }
+.hours strong { font-size: 15px; }
+.facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; border-top: 1px solid var(--line); padding-top: 14px; }
+.facts dt { color: var(--faint); font-size: 13px; }
+.facts dd { color: var(--ink); font-size: 18px; font-weight: 600; }
+
+/* --- Week --- */
+.day { border-top: 1px solid var(--line); padding: 14px 0; }
+.day-header { display: flex; align-items: center; gap: 8px; }
+.day-header h2 { margin-right: auto; }
+.day-header .icon { flex-shrink: 0; width: 24px; height: 24px; color: var(--ink); }
+.day ol { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 8px 0 6px; }
+.day li { font-size: 13px; }
+.day li strong { display: block; font-size: 17px; }
+
+/* --- Useful --- */
+#links { display: grid; gap: 22px; }
+#links ul { margin-top: 6px; }
+#links a { display: block; border-top: 1px solid var(--line); padding: 11px 0; text-decoration: none; }
+#links a strong { display: block; font-weight: 600; }
+#links a:hover strong { text-decoration: underline; }
+#about { display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 18px; }
+#install, #update button { justify-self: start; border: none; border-radius: 12px; padding: 11px 16px; background: var(--ink); color: var(--ground); font-weight: 600; }
+
+/* --- Tabs, update --- */
+nav {
+    position: fixed; inset: auto 0 0; z-index: 10; display: flex; justify-content: center; height: var(--tabs);
+    padding-bottom: env(safe-area-inset-bottom); background: var(--card); border-top: 1px solid var(--line);
+}
+nav button {
+    display: flex; flex: 0 1 180px; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    border: none; padding: 0; background: none; color: var(--faint); font-size: 12px; font-weight: 600;
+}
+nav svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+nav [aria-current] { color: var(--sea); }
+#update {
+    position: fixed; inset: auto 12px calc(var(--tabs) + 12px); z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    max-width: 480px; margin: 0 auto; border: 1px solid var(--line); border-radius: 16px; padding: 10px 10px 10px 16px; background: var(--card); color: var(--ink);
+}

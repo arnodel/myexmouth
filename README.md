@@ -1,0 +1,69 @@
+# MyExmouth
+
+<https://arnodel.github.io/myexmouth/>
+
+Tides, weather and useful things for people who live in Exmouth, or visit it.
+
+- See whether the tide is coming in or going out, and when it turns, even without a connection
+- Weather for the next hours, temperature of the sea, height of the waves, sunrise and sunset
+- Flood warnings within 8 km
+- Tides, daylight and weather for the week
+- Links for trains, buses, bins, bathing water, events and emergencies
+- Install it on a phone
+
+It is built like [Ci-gît](https://github.com/arnodel/ci-git): a static site, with no build step, no dependencies, no server and no accounts.
+
+## Running it
+
+    python3 -m http.server 8000
+
+Then open <http://localhost:8000>. There, the app is not kept offline, so that changes show up at once. To
+try it offline, use port 8191.
+
+## Code
+
+| File | Role |
+| --- | --- |
+| `js/app.js` | User interface |
+| `js/tide.js` | Predicts the tide from `tides.json` |
+| `js/chart.js` | Draws the tide of the day |
+| `js/live.js` | Weather, sea and flood warnings, and how long the last answers can be trusted |
+| `js/weather.js` | Puts the weather into words and icons |
+| `js/links.js` | The "Useful" tab, edited by hand |
+| `js/time.js` | Dates and times in Exmouth, wherever the user is |
+| `js/offline.js`, `sw.js` | Installation, offline use and new versions |
+| `*.go` | Scripts generating `gauge.csv` and `tides.json` |
+
+## Tides
+
+There is no free source of official predictions that a static site can use, so the app makes its own.
+`tides.go` finds the waves that make up the tide in the readings of the Environment Agency's gauge at Exmouth.
+
+    go run . gauge              # adds the last four weeks to gauge.csv
+    go run . gauge 2026-03-20   # adds a day of the past year, from the archive (60 MB per day)
+    go run . tides              # tides.json, from gauge.csv
+
+`go test -v ./...` predicts days that were left out, and shows the differences: usually less than 15 minutes for
+high waters, and 30 for low waters. A storm surge can shift the times further, and raise the sea by 30 cm or more.
+
+- The gauge can't measure below about -1.45 m, so the lowest low waters are extrapolated.
+- Heights are relative to the average sea level, and not to the chart datum of printed tide tables.
+- Run `gauge` every month or so, and `tides` once a year, as the tide slowly changes over 18.6 years.
+
+## Releasing
+
+    npm run stamp
+
+Run it after changing any file of the app, as the last step before a commit: it is how the people who already have
+the app get the new version. A test fails if it was forgotten. Then push to `main`: GitHub runs the tests, and
+publishes the site if they pass. The repository's Pages must be set to deploy from GitHub Actions.
+
+## Tests
+
+    npm test        # needs Node.js 22 or later, no dependencies to install
+    go test ./...
+
+## Sources
+
+Weather and sea: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0, free for non-commercial use). Flood warnings and
+tide gauge: Environment Agency, [Open Government Licence](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
