@@ -19,6 +19,8 @@
 <svg hidden>
     <symbol id="icon-arrow" viewBox="0 0 24 24"><path d="M12 20.500V4M5.500 10.500L12 4l6.500 6.500"/></symbol>
     <symbol id="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.500"/><path d="M12 2v2.500M12 19.500V22M2 12h2.500M19.500 12H22M4.900 4.900l1.800 1.800M17.300 17.300l1.800 1.800M4.900 19.100l1.800-1.800M17.300 6.700l1.800-1.800"/></symbol>
+    <symbol id="icon-sunrise" viewBox="0 0 24 24"><path d="M2.500 19.500h19M6 15.500a6 6 0 0 1 12 0M12 7V2M9.500 4.300L12 2l2.500 2.300M3 10.500l1.700 1M21 10.500l-1.700 1"/></symbol>
+    <symbol id="icon-sunset" viewBox="0 0 24 24"><path d="M2.500 19.500h19M6 15.500a6 6 0 0 1 12 0M12 2v5M9.500 4.700L12 7l2.500-2.300M3 10.500l1.700 1M21 10.500l-1.700 1"/></symbol>
     <symbol id="icon-moon" viewBox="0 0 24 24"><path d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10z"/></symbol>
     <symbol id="icon-cloud" viewBox="0 0 24 24"><path d="M7 18.500a4 4 0 0 1-.4-8 5.500 5.500 0 0 1 10.700 1A3.500 3.500 0 0 1 17 18.500z"/></symbol>
     <symbol id="icon-partly" viewBox="0 0 24 24"><path d="M8 20a3.500 3.500 0 0 1-.3-7 5 5 0 0 1 9.700 1 3 3 0 0 1-.4 6zM12.500 6.200a4 4 0 0 1 6.500 4.500M14 2v1.500M21.500 6.500l-1.300.8M8.500 4.500l1 1.100"/></symbol>
@@ -50,6 +52,7 @@
             <ol id="tide-turns"></ol>
         </section>
 
+        <div id="sun"></div>
         <div id="current"></div>
 
         <section id="wind" aria-labelledby="wind-title" hidden>
@@ -85,7 +88,7 @@
             <h2>This app</h2>
             <button id="install" hidden>Install the app</button>
             <p id="install-ios" hidden>To install it on an iPhone or iPad, open the Share menu, then choose “Add to Home Screen”.</p>
-            <p>The tides work without a connection. The app doesn’t know who you are, and nothing you do in it is recorded.</p>
+            <p>The tides, sunrise and sunset work without a connection. The app doesn’t know who you are, and nothing you do in it is recorded.</p>
             <p class="small">Weather and sea: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0).
                 Flood warnings and tide gauge: Environment Agency data, under the
                 <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" target="_blank" rel="noopener">Open Government Licence</a>.

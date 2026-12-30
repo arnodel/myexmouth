@@ -57,6 +57,13 @@ main { max-width: 640px; margin: 0 auto; padding: calc(16px + env(safe-area-inse
 #tide-turns .past { opacity: 0.6; }
 #tide-turns strong { display: block; font-size: 17px; }
 
+/* --- Sunrise and sunset --- */
+#sun { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; }
+#sun > p { flex-basis: 100%; }
+.sun-time { display: flex; align-items: center; gap: 7px; font-size: 20px; }
+.sun-time .icon { width: 27px; height: 27px; color: var(--ink); }
+.hidden-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
 /* --- Wind --- */
 .chart .gusts { fill: var(--wind); opacity: 0.2; }
 .chart .wind { fill: none; stroke: var(--wind); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }

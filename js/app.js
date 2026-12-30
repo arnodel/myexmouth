@@ -3,6 +3,7 @@ import { drawTide, drawWind, formatLevel } from './chart.js';
 import { groups } from './links.js';
 import { SOURCES, activeFloods, refresh, saved } from './live.js';
 import { canInstallByHand, keepOffline, watchInstallation } from './offline.js';
+import { daylight } from './sun.js';
 import { Tide } from './tide.js';
 import { HOUR, MINUTE, days, formatDay, formatDuration, formatShortDay, formatTime, startOfDay } from './time.js';
 import { VERSION } from './version.js';
@@ -44,7 +45,7 @@ function forecastOf(day) {
     const i = daily ? daily.sunrise.findIndex(sunrise => startOfDay(sunrise * 1000) === day) : -1;
     if (i < 0) return null;
     return {
-        sunrise: daily.sunrise[i] * 1000, sunset: daily.sunset[i] * 1000, code: daily.weather_code[i],
+        code: daily.weather_code[i],
         max: daily.temperature_2m_max[i], min: daily.temperature_2m_min[i], rain: daily.precipitation_probability_max[i],
         wind: daily.wind_speed_10m_max[i], gust: daily.wind_gusts_10m_max[i], direction: daily.wind_direction_10m_dominant[i],
     };
@@ -62,8 +63,17 @@ function showTide(now) {
     if (turning) $('tide-now').textContent = turning.isHigh ? 'It’s high tide' : 'It’s low tide';
     else $('tide-now').textContent = next.isHigh ? 'The tide is coming in' : 'The tide is going out';
     $('tide-next').textContent = `${next.isHigh ? 'High' : 'Low'} water around ${formatTime(next.time)}, in ${formatDuration(next.time - now)}`;
-    drawTide($('tide-chart'), tide, { from, to, now, daylight: forecastOf(from) });
+    drawTide($('tide-chart'), tide, { from, to, now, daylight: daylight(from) });
     $('tide-turns').replaceChildren(...tide.turns(from, to).map(turn => turnItem(turn, now)));
+}
+
+function showSun(now) {
+    const [today, tomorrow] = days(now, 2).map(daylight);
+    const [name, next] = [['Sunrise', today.sunrise], ['Sunset', today.sunset], ['Sunrise', tomorrow.sunrise]].find(([, time]) => time > now);
+    const event = (label, picture, time) => el('span', { class: 'sun-time' }, icon(picture), el('span', { class: 'hidden-text' }, `${label} `), el('strong', {}, formatTime(time)));
+    $('sun').replaceChildren(event('Sunrise', 'sunrise', today.sunrise), event('Sunset', 'sunset', today.sunset),
+        el('span', {}, `${name} in ${formatDuration(next - now)}`),
+        el('p', { class: 'small' }, `Light enough for a walk from about ${formatTime(today.dawn)} to ${formatTime(today.dusk)}`));
 }
 
 function showFloods() {
@@ -109,7 +119,7 @@ function showWind(now) {
     const strongest = hours.filter(({ time }) => time > now).reduce((best, hour) => (hour.gust > best.gust ? hour : best));
     const force = describeWind(live.weather.data.current.wind_speed_10m);
     $('wind-next').textContent = `${force} now. Gusts up to ${Math.round(strongest.gust)} mph later, around ${formatTime(strongest.time)}`;
-    drawWind($('wind-chart'), hours, { from, to, now, daylight: forecastOf(from) });
+    drawWind($('wind-chart'), hours, { from, to, now, daylight: daylight(from) });
 }
 
 function showWeather(now) {
@@ -129,13 +139,11 @@ function showWeather(now) {
         el('p', { class: 'small' }, 'Next 24 hours, with the chance of rain'));
 }
 
-function showSea(now) {
+function showSea() {
     const facts = [];
     const current = live.sea?.data.current;
     if (Number.isFinite(current?.sea_surface_temperature)) facts.push(['Sea', degrees(current.sea_surface_temperature)]);
     if (Number.isFinite(current?.wave_height)) facts.push(['Waves', `${current.wave_height.toFixed(1)} m`]);
-    const forecast = forecastOf(startOfDay(now));
-    if (forecast) facts.push(['Sunrise', formatTime(forecast.sunrise)], ['Sunset', formatTime(forecast.sunset)]);
     $('sea').replaceChildren(facts.length ? el('dl', { class: 'facts' }, ...facts.map(([name, value]) => el('div', {}, el('dt', {}, name), el('dd', {}, value)))) : '');
 }
 
@@ -144,13 +152,15 @@ function showWeek(now) {
     $('week-days').replaceChildren(...starts.slice(0, -1).map((from, i) => {
         const forecast = forecastOf(from);
         const weather = forecast && describeWeather(forecast.code);
+        const { sunrise, sunset } = daylight(from);
         return el('section', { class: 'day' },
             el('div', { class: 'day-header' }, el('h2', {}, i === 0 ? 'Today' : formatShortDay(from)),
                 ...forecast ? [icon(weather.icon), el('span', {}, `${degrees(forecast.max)} / ${degrees(forecast.min)}`)] : []),
             el('ol', {}, ...tide.turns(from, starts[i + 1]).map(turn => turnItem(turn))),
             forecast && el('p', { class: 'day-wind' }, icon('arrow', arrowAngle(forecast.direction)),
                 `${Math.round(forecast.wind)} mph from the ${windDirection(forecast.direction)}, gusts ${Math.round(forecast.gust)}`),
-            forecast && el('p', { class: 'small' }, `${weather.text}, ${forecast.rain ?? 0}% chance of rain. Daylight ${formatTime(forecast.sunrise)} to ${formatTime(forecast.sunset)}`));
+            forecast && el('p', { class: 'small' }, `${weather.text}, ${forecast.rain ?? 0}% chance of rain`),
+            el('p', { class: 'small' }, `Sunrise ${formatTime(sunrise)}, sunset ${formatTime(sunset)}`));
     }));
 }
 
@@ -161,11 +171,12 @@ function show() {
         showTide(now);
         showWeek(now);
     }
+    showSun(now);
     showFloods();
     showCurrent(now);
     showWind(now);
     showWeather(now);
-    showSea(now);
+    showSea();
 }
 
 async function update() {

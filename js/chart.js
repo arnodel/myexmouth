@@ -29,7 +29,7 @@ function add(parent, name, attributes, text) {
 
 export const formatLevel = level => `${level < 0 ? '−' : '+'}${Math.abs(level).toFixed(1)} m`;
 
-// An empty chart, with the night. daylight is { sunrise, sunset }, or null when it is unknown.
+// An empty chart, with the night. daylight is { sunrise, sunset }.
 function createChart(container, { from, to, now, daylight }, height, label) {
     const width = Math.max(280, container.clientWidth);
     const ground = height - AXIS;
@@ -37,10 +37,8 @@ function createChart(container, { from, to, now, daylight }, height, label) {
     const inside = position => Math.min(width - LABEL_MARGIN, Math.max(LABEL_MARGIN, position));
     container.replaceChildren();
     const svg = add(container, 'svg', { viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-label': label });
-    if (daylight) {
-        add(svg, 'rect', { class: 'night', x: 0, y: 0, width: x(daylight.sunrise), height: ground });
-        add(svg, 'rect', { class: 'night', x: x(daylight.sunset), y: 0, width: width - x(daylight.sunset), height: ground });
-    }
+    add(svg, 'rect', { class: 'night', x: 0, y: 0, width: x(daylight.sunrise), height: ground });
+    add(svg, 'rect', { class: 'night', x: x(daylight.sunset), y: 0, width: width - x(daylight.sunset), height: ground });
     const ticks = [];
     const interval = (width < NARROW ? 6 : 3) * HOUR;
     for (let time = from + interval; time < to - HOUR; time += interval) ticks.push(time);

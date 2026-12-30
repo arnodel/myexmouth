@@ -6,7 +6,8 @@ Tides, weather and useful things for people who live in Exmouth, or visit it.
 
 - See whether the tide is coming in or going out, and when it turns, even without a connection
 - Speed, gusts and direction of the wind through the day, on the same scale of time as the tide
-- Weather for the next hours, temperature of the sea, height of the waves, sunrise and sunset
+- Sunrise, sunset, and when it is light enough for a walk, also without a connection
+- Weather for the next hours, temperature of the sea, height of the waves
 - Flood warnings within 8 km
 - Tides, wind, daylight and weather for the week
 - Links for trains, buses, bins, bathing water, events and emergencies
@@ -27,6 +28,7 @@ try it offline, use port 8191.
 | --- | --- |
 | `js/app.js` | User interface |
 | `js/tide.js` | Predicts the tide from `tides.json` |
+| `js/sun.js` | Works out sunrise and sunset, within about two minutes |
 | `js/chart.js` | Draws the tide and the wind of the day |
 | `js/live.js` | Weather, sea and flood warnings, and how long the last answers can be trusted |
 | `js/weather.js` | Puts the weather and the wind into words and icons |

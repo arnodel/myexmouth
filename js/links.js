@@ -21,6 +21,7 @@ export const groups = [
         links: [
             { name: 'Is the water clean?', note: 'South West Water, live sewer overflows', url: 'https://www.southwestwater.co.uk/waterfitlive' },
             { name: 'Bathing water rating', note: 'Environment Agency, Exmouth beach', url: 'https://environment.data.gov.uk/bwq/profiles/profile.html?site=ukk4301-22300' },
+            { name: 'Dogs on the beach', note: 'Where they can go, and when: East Devon District Council', url: 'https://eastdevon.gov.uk/beaches-harbours-and-coastal-information/beaches/dog-information' },
             { name: 'Official tide times', note: 'Admiralty EasyTide', url: 'https://easytide.admiralty.co.uk/' },
         ],
     },
