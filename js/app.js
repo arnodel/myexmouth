@@ -12,6 +12,7 @@ import { arrowAngle, describeWeather, describeWind, windDirection } from './weat
 const HOURS_SHOWN = 24;
 const DAYS_SHOWN = 7;
 const TURNING = 15 * MINUTE; // around high and low water, the sea hardly moves
+const INVITE_CLOSED = 'exmouth-invite-closed'; // localStorage key
 const STALE = HOUR; // when to say how old the weather is
 
 const $ = id => document.getElementById(id);
@@ -200,6 +201,18 @@ function showLinks() {
                 el('strong', {}, name), note ? el('span', { class: 'small' }, note) : null)))))));
 }
 
+// Invites to install the app, where it is possible. openPrompt opens the browser's own installation
+// dialog, or is null when there is none: on iPhones and iPads, all we can do is explain.
+function showInstall(openPrompt) {
+    const isPossible = !!openPrompt || canInstallByHand();
+    $('invite').hidden = !isPossible || !!localStorage.getItem(INVITE_CLOSED);
+    $('install').hidden = !isPossible;
+    for (const button of document.querySelectorAll('[data-install]')) {
+        button.textContent = openPrompt ? 'Install' : 'Show me how';
+        button.onclick = openPrompt || (() => $('install-steps').showModal());
+    }
+}
+
 function openTab(name) {
     for (const screen of document.querySelectorAll('.screen')) screen.hidden = screen.id !== name;
     for (const button of document.querySelectorAll('nav button')) {
@@ -217,10 +230,11 @@ async function start() {
     openTab('today');
 
     $('version').textContent = `Version of ${VERSION.date} (${VERSION.code})`;
-    $('install-ios').hidden = !canInstallByHand();
-    watchInstallation(install => {
-        $('install').hidden = !install;
-        $('install').onclick = install;
+    showInstall(null);
+    watchInstallation(showInstall);
+    $('invite-no').addEventListener('click', () => {
+        localStorage.setItem(INVITE_CLOSED, 'yes');
+        $('invite').hidden = true;
     });
     keepOffline({
         onReady: () => {},

@@ -57,6 +57,20 @@ main { max-width: 640px; margin: 0 auto; padding: calc(16px + env(safe-area-inse
 #tide-turns .past { opacity: 0.6; }
 #tide-turns strong { display: block; font-size: 17px; }
 
+/* --- Installation --- */
+.invite { display: grid; grid-template-columns: auto 1fr; gap: 12px 14px; border: 1px solid var(--sea); border-radius: 18px; padding: 16px 18px; }
+.invite img { border-radius: 12px; }
+.invite p { font-size: 15px; }
+.actions { grid-column: 1 / -1; display: flex; gap: 8px; }
+#invite-no { border: none; padding: 11px 14px; background: none; font-weight: 600; }
+#install { display: grid; gap: 10px; }
+dialog { max-width: min(420px, calc(100vw - 32px)); border: none; border-radius: 18px; padding: 22px; background: var(--card); color: var(--text); }
+dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
+dialog ol { display: grid; gap: 16px; margin: 16px 0 20px; counter-reset: step; }
+dialog li { display: flex; gap: 12px; counter-increment: step; }
+dialog li::before { content: counter(step); flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; background: var(--sea); color: var(--card); font-weight: 600; line-height: 26px; text-align: center; }
+dialog .icon { width: 23px; height: 23px; color: var(--sea); vertical-align: -5px; }
+
 /* --- Sunrise and sunset --- */
 #sun { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; }
 #sun > p { flex-basis: 100%; }
@@ -110,7 +124,7 @@ main { max-width: 640px; margin: 0 auto; padding: calc(16px + env(safe-area-inse
 #links a strong { display: block; font-weight: 600; }
 #links a:hover strong { text-decoration: underline; }
 #about { display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 18px; }
-#install, #update button { justify-self: start; border: none; border-radius: 12px; padding: 11px 16px; background: var(--ink); color: var(--ground); font-weight: 600; }
+.main, #update button { justify-self: start; border: none; border-radius: 12px; padding: 11px 16px; background: var(--ink); color: var(--ground); font-weight: 600; }
 
 /* --- Tabs, update --- */
 nav {

@@ -11,7 +11,7 @@ Tides, weather and useful things for people who live in Exmouth, or visit it.
 - Flood warnings within 8 km
 - Tides, wind, daylight and weather for the week
 - Links for trains, buses, bins, bathing water, events and emergencies
-- Install it on a phone
+- Install it on a phone: a card on the first screen offers it, where it is possible
 
 It is built like [Ci-gît](https://github.com/arnodel/ci-git): a static site, with no build step, no dependencies, no server and no accounts.
 
