@@ -1,18 +1,22 @@
 // User interface
 import { drawTide, drawWind, formatLevel } from './chart.js';
+import { feelWords, partsLeft, partsOf, sumUp, windWords } from './glance.js';
 import { groups } from './links.js';
 import { SOURCES, activeFloods, refresh, saved } from './live.js';
 import { canInstallByHand, keepOffline, watchInstallation } from './offline.js';
 import { daylight } from './sun.js';
 import { Tide } from './tide.js';
-import { HOUR, MINUTE, days, formatDay, formatDuration, formatShortDay, formatTime, startOfDay } from './time.js';
+import { HOUR, MINUTE, atHour, days, formatAbout, formatAboutDuration, formatDay, formatShortDay, formatTime, startOfDay } from './time.js';
 import { VERSION } from './version.js';
 import { arrowAngle, describeWeather, describeWind, windDirection } from './weather.js';
 
 const HOURS_SHOWN = 24;
+const EVENING = 17; // the hour from which today's screen shows tomorrow morning too
+const WAKING = [5, 23]; // hours: tides of the night are only on the chart
 const DAYS_SHOWN = 7;
 const TURNING = 15 * MINUTE; // around high and low water, the sea hardly moves
 const INVITE_CLOSED = 'exmouth-invite-closed'; // localStorage key
+const DETAILS_OPEN = 'exmouth-details-open'; // localStorage key
 const STALE = HOUR; // when to say how old the weather is
 
 const $ = id => document.getElementById(id);
@@ -53,7 +57,7 @@ function forecastOf(day) {
 }
 
 function turnItem({ time, level, isHigh }, now = -Infinity) {
-    return el('li', time < now ? { class: 'past' } : {}, isHigh ? 'High' : 'Low', el('strong', {}, formatTime(time)), formatLevel(level));
+    return el('li', time < now ? { class: 'past' } : {}, isHigh ? 'High' : 'Low', el('strong', {}, formatAbout(time)), formatLevel(level));
 }
 
 function showTide(now) {
@@ -63,81 +67,142 @@ function showTide(now) {
     const turning = near.find(({ time }) => Math.abs(time - now) <= TURNING);
     if (turning) $('tide-now').textContent = turning.isHigh ? 'It’s high tide' : 'It’s low tide';
     else $('tide-now').textContent = next.isHigh ? 'The tide is coming in' : 'The tide is going out';
-    $('tide-next').textContent = `${next.isHigh ? 'High' : 'Low'} water around ${formatTime(next.time)}, in ${formatDuration(next.time - now)}`;
+    const following = turning === next ? near[near.indexOf(next) + 1] : next;
+    $('tide-next').textContent = `${following.isHigh ? 'High' : 'Low'} tide around ${formatAbout(following.time)}, in ${formatAboutDuration(following.time - now)}`;
     drawTide($('tide-chart'), tide, { from, to, now, daylight: daylight(from) });
     $('tide-turns').replaceChildren(...tide.turns(from, to).map(turn => turnItem(turn, now)));
 }
 
+function showTomorrowTide(from, to) {
+    const turns = tide.turns(from, to);
+    const waking = turns.filter(({ time }) => time >= atHour(from, WAKING[0]) && time < atHour(from, WAKING[1]));
+    const list = isHigh => waking.filter(turn => turn.isHigh === isHigh).map(({ time }) => formatAbout(time)).join(' and ');
+    $('tomorrow-high').textContent = `High tide around ${list(true)}`;
+    $('tomorrow-low').textContent = `Low tide around ${list(false)}`;
+    drawTide($('tomorrow-tide-chart'), tide, { from, to, now: null, daylight: daylight(from) });
+    $('tomorrow-turns').replaceChildren(...turns.map(turn => turnItem(turn)));
+}
+
+const sunriseLine = ({ sunrise, dawn }, when = '') => el('p', {}, icon('sunrise'), el('span', {}, el('strong', {}, `Sunrise ${formatTime(sunrise)}`), `${when}, light from ${formatAbout(dawn)}`));
+const sunsetLine = ({ sunset, dusk }) => el('p', {}, icon('sunset'), el('span', {}, el('strong', {}, `Sunset ${formatTime(sunset)}`), `, light until ${formatAbout(dusk)}`));
+
 function showSun(now) {
     const [today, tomorrow] = days(now, 2).map(daylight);
-    const [name, next] = [['Sunrise', today.sunrise], ['Sunset', today.sunset], ['Sunrise', tomorrow.sunrise]].find(([, time]) => time > now);
-    const event = (label, picture, time) => el('span', { class: 'sun-time' }, icon(picture), el('span', { class: 'hidden-text' }, `${label} `), el('strong', {}, formatTime(time)));
-    $('sun').replaceChildren(event('Sunrise', 'sunrise', today.sunrise), event('Sunset', 'sunset', today.sunset),
-        el('span', {}, `${name} in ${formatDuration(next - now)}`),
-        el('p', { class: 'small' }, `Light enough for a walk from about ${formatTime(today.dawn)} to ${formatTime(today.dusk)}`));
+    $('sun').replaceChildren(...now < today.sunrise ? [sunriseLine(today), sunsetLine(today)]
+        : now < today.dusk ? [sunsetLine(today)] : [sunriseLine(tomorrow, ' tomorrow')]);
+    $('tomorrow-sun').replaceChildren(sunriseLine(tomorrow), sunsetLine(tomorrow));
 }
 
 function showFloods() {
     const link = text => el('a', { href: 'https://www.gov.uk/check-flooding', target: '_blank', rel: 'noopener' }, text);
     if (!live.floods) {
-        const text = failed.has('floods') ? ['Flood warnings can’t be checked at the moment. ', link('See GOV.UK')] : ['Checking flood warnings…'];
-        $('floods').replaceChildren(el('p', { class: 'small' }, ...text));
+        const hasFailed = failed.has('floods');
+        $('floods').replaceChildren(hasFailed ? el('p', { class: 'small' }, 'Flood warnings can’t be checked at the moment. ', link('See GOV.UK')) : '');
+        $('floods').hidden = !hasFailed;
+        $('no-floods').textContent = hasFailed ? '' : 'Checking flood warnings…';
         return;
     }
     const active = activeFloods(live.floods.data);
     $('floods').replaceChildren(...active.map(({ severity, description }) => el('div', { class: 'warning' },
         el('strong', {}, severity || 'Flood warning'), el('p', {}, description || ''), link('What to do'))));
-    if (!active.length) $('floods').append(el('p', { class: 'small' }, 'No flood warnings around Exmouth'));
+    $('floods').hidden = !active.length;
+    $('no-floods').textContent = active.length ? '' : 'No flood warnings around Exmouth';
+}
+
+const hoursBetween = (from, to) => {
+    const hourly = live.weather?.data.hourly;
+    return (hourly?.time ?? []).map((time, i) => ({
+        time: time * 1000, code: hourly.weather_code[i], isDay: hourly.is_day[i] === 1,
+        temperature: hourly.temperature_2m[i], feels: hourly.apparent_temperature[i], rain: hourly.precipitation_probability[i] ?? 0,
+        speed: hourly.wind_speed_10m[i], gust: hourly.wind_gusts_10m[i], direction: hourly.wind_direction_10m[i],
+    })).filter(({ time, temperature, gust }) => time >= from && time <= to && temperature !== null && gust !== null);
+};
+
+const capitalize = text => text[0].toUpperCase() + text.slice(1);
+
+// What the tide does during a part of the day: its turns, or else where it is going
+function tideLines(from, to) {
+    const turns = tide.turns(from, to);
+    if (turns.length) return turns.map(({ time, isHigh }) => `${isHigh ? 'High' : 'Low'} tide around ${formatAbout(time)}`);
+    const [next] = tide.turns(to, to + 15 * HOUR);
+    return [`Tide ${next.isHigh ? 'coming in' : 'going out'} until ${formatAbout(next.time)}`];
+}
+
+// A moment of the day in a few words. summary comes from sumUp, or is null without a forecast.
+function glanceRow(title, summary, tides, open = null) {
+    const line = (picture, text) => el('span', { class: `glance-line ${picture}` }, icon(picture), text);
+    const row = el(open ? 'button' : 'div', { class: 'glance' },
+        summary && icon(summary.icon),
+        el('span', { class: 'glance-text' },
+            el('span', { class: 'glance-title' }, title),
+            summary && el('strong', {}, summary.sky),
+            summary && line('wind', `${summary.wind}, feels ${summary.feel}`),
+            ...tides.map(text => line('tide', text))),
+        summary && el('span', { class: 'glance-temperature' }, degrees(summary.temperature)));
+    if (open) row.addEventListener('click', open);
+    return el('li', {}, row);
+}
+
+function partRow(title, { from, to }, open) {
+    const hours = hoursBetween(from, to);
+    const tides = tide ? tideLines(from, to) : [];
+    return hours.length || tides.length ? glanceRow(title, hours.length ? sumUp(hours) : null, tides, open) : null;
+}
+
+function showGlance(now) {
+    const [today, tomorrow] = days(now, 2);
+    const rows = partsLeft(today, now).map(part => partRow(`${part.isStarted ? 'Later this' : 'This'} ${part.name}`, part));
+    if (now >= atHour(today, EVENING)) rows.push(partRow('Tomorrow morning', partsOf(tomorrow)[0], () => openTab('tomorrow')));
+    if (live.weather) {
+        const { time, data: { current } } = live.weather;
+        const { text, icon: picture } = describeWeather(current.weather_code, current.is_day === 1);
+        rows.unshift(glanceRow(now - time > STALE ? `At ${formatTime(time)}` : 'Now', {
+            icon: picture, sky: text, temperature: current.temperature_2m,
+            wind: windWords(current.wind_gusts_10m), feel: feelWords(current.apparent_temperature),
+        }, []));
+    }
+    const problem = live.weather ? '' : el('p', { class: 'small' }, failed.has('weather') ? 'The weather and the wind are not available. They will come back with a connection.' : 'Loading the weather…');
+    const list = items => el('ol', { class: 'glances' }, ...items.filter(Boolean));
+    $('glance').replaceChildren(list(rows), problem);
+    $('tomorrow-glance').replaceChildren(list(partsOf(tomorrow).map(part => partRow(capitalize(part.name), part))), problem && problem.cloneNode(true));
 }
 
 // Temperature and wind, side by side
-function showCurrent(now) {
+function showCurrent() {
     if (!live.weather) {
-        $('current').replaceChildren(el('p', {}, failed.has('weather') ? 'The weather and the wind are not available. They will come back with a connection.' : 'Loading the weather…'));
+        $('current').replaceChildren();
         return;
     }
-    const { time, data: { current } } = live.weather;
+    const { current } = live.weather.data;
     const { text, icon: name } = describeWeather(current.weather_code, current.is_day === 1);
-    const direction = windDirection(current.wind_direction_10m);
     const reading = (picture, value, unit, ...lines) => el('div', { class: 'reading' }, picture,
         el('div', {}, el('strong', {}, value, el('small', {}, unit)), ...lines.map(line => el('p', {}, line))));
-    $('current').replaceChildren(
-        el('div', { class: 'readings' },
-            reading(icon(name), degrees(current.temperature_2m), '', text, `Feels like ${degrees(current.apparent_temperature)}`),
-            reading(icon('arrow', arrowAngle(current.wind_direction_10m)), `${Math.round(current.wind_speed_10m)}`, ' mph', `From the ${direction}`, `Gusts ${Math.round(current.wind_gusts_10m)} mph`)),
-        now - time > STALE ? el('p', { class: 'small' }, `As of ${formatTime(time)}`) : '');
+    $('current').replaceChildren(el('div', { class: 'readings' },
+        reading(icon(name), degrees(current.temperature_2m), '', text, `Feels like ${degrees(current.apparent_temperature)}`),
+        reading(icon('arrow', arrowAngle(current.wind_direction_10m)), `${Math.round(current.wind_speed_10m)}`, ' mph',
+            `From the ${windDirection(current.wind_direction_10m)}`, `Gusts ${Math.round(current.wind_gusts_10m)} mph`)));
 }
 
-function showWind(now) {
-    const [from, to] = days(now, 2);
-    const hourly = live.weather?.data.hourly;
-    const hours = (hourly?.time ?? []).map((time, i) => ({
-        time: time * 1000, speed: hourly.wind_speed_10m[i], gust: hourly.wind_gusts_10m[i], direction: hourly.wind_direction_10m[i],
-    })).filter(({ time, speed, gust }) => time >= from && time <= to && speed !== null && gust !== null);
-    const isComplete = hours[0]?.time === from && hours.at(-1).time > now;
-    $('wind').hidden = !isComplete;
+// The wind from midnight to midnight. now is null when it is another day.
+function showWind(id, from, to, now) {
+    const hours = hoursBetween(from, to);
+    const isComplete = hours[0]?.time === from && hours.at(-1).time > (now ?? to - 1);
+    $(id).hidden = !isComplete;
     if (!isComplete) return;
-    const strongest = hours.filter(({ time }) => time > now).reduce((best, hour) => (hour.gust > best.gust ? hour : best));
-    const force = describeWind(live.weather.data.current.wind_speed_10m);
-    $('wind-next').textContent = `${force} now. Gusts up to ${Math.round(strongest.gust)} mph later, around ${formatTime(strongest.time)}`;
-    drawWind($('wind-chart'), hours, { from, to, now, daylight: daylight(from) });
+    const strongest = hours.filter(({ time }) => time > (now ?? from)).reduce((best, hour) => (hour.gust > best.gust ? hour : best));
+    const gusts = `up to ${Math.round(strongest.gust)} mph`;
+    $(`${id}-next`).textContent = now === null ? `Gusts ${gusts}, around ${formatTime(strongest.time)}`
+        : `${describeWind(live.weather.data.current.wind_speed_10m)} now. Gusts ${gusts} later, around ${formatTime(strongest.time)}`;
+    drawWind($(`${id}-chart`), hours, { from, to, now, daylight: daylight(from) });
 }
 
-function showWeather(now) {
-    if (!live.weather) {
-        $('weather').replaceChildren();
-        return;
-    }
-    const { hourly } = live.weather.data;
-    const first = hourly.time.findIndex(hour => hour * 1000 > now);
-    const hours = first < 0 ? [] : hourly.time.slice(first, first + HOURS_SHOWN).map((hour, i) => el('li', {},
-        formatTime(hour * 1000),
-        icon(describeWeather(hourly.weather_code[first + i], hourly.is_day[first + i] === 1).icon),
-        el('strong', {}, degrees(hourly.temperature_2m[first + i])),
-        el('span', { title: 'Chance of rain' }, `${hourly.precipitation_probability[first + i] ?? 0}%`)));
-    $('weather').replaceChildren(
-        el('ol', { class: 'hours', tabindex: '0', 'aria-label': 'Next hours: weather, temperature and chance of rain' }, ...hours),
-        el('p', { class: 'small' }, 'Next 24 hours, with the chance of rain'));
+function showWeather(id, from, to, title) {
+    const hours = hoursBetween(from, to).map(({ time, code, isDay, temperature, rain }) => el('li', {},
+        formatTime(time), icon(describeWeather(code, isDay).icon), el('strong', {}, degrees(temperature)),
+        el('span', { title: 'Chance of rain' }, `${rain}%`)));
+    $(id).replaceChildren(...hours.length ? [
+        el('ol', { class: 'hours', tabindex: '0', 'aria-label': `${title}: weather, temperature and chance of rain` }, ...hours),
+        el('p', { class: 'small' }, `${title}, with the chance of rain`)] : []);
 }
 
 function showSea() {
@@ -167,16 +232,22 @@ function showWeek(now) {
 
 function show() {
     const now = Date.now();
+    const [today, tomorrow, end] = days(now, 3);
     $('date').textContent = formatDay(now);
+    $('tomorrow-date').textContent = formatDay(tomorrow);
     if (tide) {
         showTide(now);
+        showTomorrowTide(tomorrow, end);
         showWeek(now);
     }
+    showGlance(now);
     showSun(now);
     showFloods();
-    showCurrent(now);
-    showWind(now);
-    showWeather(now);
+    showCurrent();
+    showWind('wind', today, tomorrow, now);
+    showWind('tomorrow-wind', tomorrow, end, null);
+    showWeather('weather', now, now + HOURS_SHOWN * HOUR, 'Next 24 hours');
+    showWeather('tomorrow-weather', atHour(tomorrow, WAKING[0]), end, 'Tomorrow');
     showSea();
 }
 
@@ -213,6 +284,19 @@ function showInstall(openPrompt) {
     }
 }
 
+// The numbers stay open, or closed, on both days and the next times too
+function watchDetails() {
+    const all = document.querySelectorAll('details');
+    for (const details of all) {
+        details.open = localStorage.getItem(DETAILS_OPEN) === 'yes';
+        details.addEventListener('toggle', () => {
+            localStorage.setItem(DETAILS_OPEN, details.open ? 'yes' : 'no');
+            for (const other of all) if (other.open !== details.open) other.open = details.open;
+            show(); // the chart was hidden, without a width
+        });
+    }
+}
+
 function openTab(name) {
     for (const screen of document.querySelectorAll('.screen')) screen.hidden = screen.id !== name;
     for (const button of document.querySelectorAll('nav button')) {
@@ -226,6 +310,7 @@ function openTab(name) {
 async function start() {
     for (const name of Object.keys(SOURCES)) live[name] = saved(name);
     showLinks();
+    watchDetails();
     for (const button of document.querySelectorAll('nav button')) button.addEventListener('click', () => openTab(button.dataset.tab));
     openTab('today');
 

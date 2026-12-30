@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { HOUR, days, formatDuration, formatTime, startOfDay } from '../js/time.js';
+import { HOUR, days, formatAbout, formatAboutDuration, formatTime, startOfDay } from '../js/time.js';
 
 const iso = time => new Date(time).toISOString();
 
@@ -21,6 +21,10 @@ test('a day starts at midnight when the clocks change', () => {
 
 test('times are those of Exmouth', () => {
     assert.equal(formatTime(Date.parse('2026-07-01T11:05:00Z')), '12:05');
-    assert.equal(formatDuration(65 * 60 * 1000), '1\u00a0h\u00a005');
-    assert.equal(formatDuration(59.6 * 60 * 1000), '1\u00a0h\u00a000');
+});
+
+test('what is not known to the minute is not shown to the minute', () => {
+    assert.equal(formatAbout(Date.parse('2026-12-30T11:58:00Z')), '12:00');
+    assert.deepEqual([1, 23, 58, 80, 130, 155].map(minutes => formatAboutDuration(minutes * 60 * 1000)),
+        ['5\u00a0minutes', '25\u00a0minutes', 'an\u00a0hour', '1½\u00a0hours', '2\u00a0hours', '2½\u00a0hours']);
 });

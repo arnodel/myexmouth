@@ -1,5 +1,5 @@
 // Draws the tide and the wind of a day, as SVGs that share the same scale of time
-import { HOUR, MINUTE, formatTime } from './time.js';
+import { HOUR, MINUTE, formatAbout, formatTime } from './time.js';
 import { arrowAngle, windDirection } from './weather.js';
 
 const AXIS = 20; // pixels below the ground, for the hours
@@ -29,7 +29,7 @@ function add(parent, name, attributes, text) {
 
 export const formatLevel = level => `${level < 0 ? '−' : '+'}${Math.abs(level).toFixed(1)} m`;
 
-// An empty chart, with the night. daylight is { sunrise, sunset }.
+// An empty chart, with the night. now is null when it is another day. daylight is { sunrise, sunset }.
 function createChart(container, { from, to, now, daylight }, height, label) {
     const width = Math.max(280, container.clientWidth);
     const ground = height - AXIS;
@@ -48,10 +48,10 @@ function createChart(container, { from, to, now, daylight }, height, label) {
 function addHours({ svg, now, width, height, ground, x, inside, ticks }) {
     add(svg, 'line', { class: 'grid', x1: 0, x2: width, y1: ground, y2: ground });
     for (const time of ticks) {
-        if (Math.abs(x(time) - x(now)) < NOW_GAP) continue;
+        if (now !== null && Math.abs(x(time) - x(now)) < NOW_GAP) continue;
         add(svg, 'text', { x: x(time), y: height - 5, 'text-anchor': 'middle' }, formatTime(time));
     }
-    add(svg, 'text', { x: inside(x(now)), y: height - 5, 'text-anchor': 'middle' }, 'Now');
+    if (now !== null) add(svg, 'text', { x: inside(x(now)), y: height - 5, 'text-anchor': 'middle' }, 'Now');
 }
 
 function addNow({ svg, now, ground, x }, y) {
@@ -98,16 +98,16 @@ export function drawTide(container, tide, day) {
     const [min, max] = [Math.min(...levels), Math.max(...levels)];
     const y = level => TIDE_TOP + (max - level) / (max - min) * (TIDE_HEIGHT - TIDE_TOP - TIDE_BOTTOM);
 
-    const chart = createChart(container, day, TIDE_HEIGHT, `Tide today: ${turns.map(({ time, isHigh }) => `${isHigh ? 'high' : 'low'} at ${formatTime(time)}`).join(', ')}`);
+    const chart = createChart(container, day, TIDE_HEIGHT, `Tide: ${turns.map(({ time, isHigh }) => `${isHigh ? 'high' : 'low'} around ${formatAbout(time)}`).join(', ')}`);
     const { svg, width, ground, x, inside } = chart;
     const curve = pathOf(times.map((time, i) => [x(time), y(levels[i])]));
     add(svg, 'path', { class: 'water', d: `M0 ${ground}L${curve}L${width} ${ground}Z` });
     add(svg, 'path', { class: 'curve', d: `M${curve}` });
     addHours(chart);
     for (const { time, level, isHigh } of turns) {
-        add(svg, 'text', { class: 'value', x: inside(x(time)), y: y(level) + (isHigh ? -9 : 18), 'text-anchor': 'middle' }, formatTime(time));
+        add(svg, 'text', { class: 'value', x: inside(x(time)), y: y(level) + (isHigh ? -9 : 18), 'text-anchor': 'middle' }, formatAbout(time));
     }
-    addNow(chart, y(tide.level(now)));
+    if (now !== null) addNow(chart, y(tide.level(now)));
     addPointer(chart, moment => {
         const time = Math.round(moment / (5 * MINUTE)) * 5 * MINUTE;
         const level = tide.level(time);
@@ -122,7 +122,7 @@ export function drawWind(container, hours, day) {
     const y = speed => WIND_TOP + (1 - speed / top) * (WIND_HEIGHT - WIND_TOP - AXIS);
     const closest = moment => hours.reduce((best, hour) => (Math.abs(hour.time - moment) < Math.abs(best.time - moment) ? hour : best));
 
-    const chart = createChart(container, day, WIND_HEIGHT, `Wind today: gusts up to ${Math.round(strongest.gust)} mph, around ${formatTime(strongest.time)}`);
+    const chart = createChart(container, day, WIND_HEIGHT, `Wind: gusts up to ${Math.round(strongest.gust)} mph, around ${formatTime(strongest.time)}`);
     const { svg, width, x, inside, ticks } = chart;
     for (let speed = GRID_STEP; speed <= top; speed += GRID_STEP) {
         add(svg, 'line', { class: 'grid', x1: 0, x2: width, y1: y(speed), y2: y(speed) });
@@ -136,9 +136,11 @@ export function drawWind(container, hours, day) {
     for (const time of ticks) add(svg, 'path', { class: 'arrow', d: ARROW, transform: `translate(${x(time)} 13) rotate(${arrowAngle(closest(time).direction)})` });
     add(svg, 'text', { class: 'value', x: inside(x(strongest.time)), y: y(strongest.gust) - 5, 'text-anchor': 'middle' }, Math.round(strongest.gust));
 
-    const next = hours.findIndex(({ time }) => time > day.now);
-    const [before, after] = [hours[next - 1], hours[next]];
-    addNow(chart, y(before.speed + (after.speed - before.speed) * (day.now - before.time) / (after.time - before.time)));
+    if (day.now !== null) {
+        const next = hours.findIndex(({ time }) => time > day.now);
+        const [before, after] = [hours[next - 1], hours[next]];
+        addNow(chart, y(before.speed + (after.speed - before.speed) * (day.now - before.time) / (after.time - before.time)));
+    }
     addPointer(chart, moment => {
         const { time, speed, gust, direction } = closest(moment);
         return { time, y: y(speed), text: `${formatTime(time)} · ${Math.round(speed)} mph, gusts ${Math.round(gust)}, ${windDirection(direction)}` };

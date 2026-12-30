@@ -35,10 +35,10 @@ main { max-width: 640px; margin: 0 auto; padding: calc(16px + env(safe-area-inse
 .screen > header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; }
 
 /* --- Tide --- */
-#tide, #wind { border-radius: 18px; padding: 18px 0 14px; background: var(--card); overflow: hidden; }
-#tide > :not(.chart), #wind > :not(.chart) { margin-inline: 18px; }
-#tide-now { font-size: 30px; line-height: 1.15; letter-spacing: -0.01em; }
-#tide-next { margin-top: 4px; font-size: 17px; }
+.card { border-radius: 18px; padding: 18px 0 14px; background: var(--card); overflow: hidden; }
+.card > :not(.chart) { margin-inline: 18px; }
+.tide-title { font-size: 30px; line-height: 1.15; letter-spacing: -0.01em; }
+.tide-next { margin-top: 4px; font-size: 17px; }
 .chart { position: relative; margin-top: 10px; touch-action: pan-y; }
 .chart svg { display: block; width: 100%; height: auto; }
 .chart .night { fill: var(--night); }
@@ -52,10 +52,10 @@ main { max-width: 640px; margin: 0 auto; padding: calc(16px + env(safe-area-inse
 .chart .pointer { stroke: var(--faint); stroke-width: 1; }
 .chart .pointer-dot { fill: var(--sea); stroke: var(--card); stroke-width: 2; }
 .tip { position: absolute; top: 0; border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px; background: var(--card); font-size: 13px; white-space: nowrap; pointer-events: none; }
-#tide-turns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
-#tide-turns li { font-size: 13px; }
-#tide-turns .past { opacity: 0.6; }
-#tide-turns strong { display: block; font-size: 17px; }
+.turns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 8px 0 6px; }
+.turns li { font-size: 13px; }
+.turns .past { opacity: 0.6; }
+.turns strong { display: block; font-size: 17px; }
 
 /* --- Installation --- */
 .invite { display: grid; grid-template-columns: auto 1fr; gap: 12px 14px; border: 1px solid var(--sea); border-radius: 18px; padding: 16px 18px; }
@@ -71,18 +71,36 @@ dialog li { display: flex; gap: 12px; counter-increment: step; }
 dialog li::before { content: counter(step); flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; background: var(--sea); color: var(--card); font-weight: 600; line-height: 26px; text-align: center; }
 dialog .icon { width: 23px; height: 23px; color: var(--sea); vertical-align: -5px; }
 
-/* --- Sunrise and sunset --- */
-#sun { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; }
-#sun > p { flex-basis: 100%; }
-.sun-time { display: flex; align-items: center; gap: 7px; font-size: 20px; }
-.sun-time .icon { width: 27px; height: 27px; color: var(--ink); }
-.hidden-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* --- The day in words --- */
+.glances { border-radius: 18px; background: var(--card); overflow: hidden; }
+.glances:empty { display: none; }
+.glances + .small { margin-top: 8px; }
+.glances li + li { border-top: 1px solid var(--line); }
+.glance { display: flex; align-items: center; gap: 14px; width: 100%; border: none; padding: 14px 18px; background: none; text-align: left; }
+.glance > .icon { flex-shrink: 0; width: 42px; height: 42px; color: var(--ink); }
+.glance-text { display: grid; flex: 1; gap: 2px; min-width: 0; }
+.glance-title { color: var(--faint); font-size: 14px; font-weight: 600; }
+.glance strong { font-size: 19px; line-height: 1.25; }
+.glance-line { display: flex; gap: 7px; }
+.glance-line .icon { flex-shrink: 0; width: 19px; height: 19px; margin-top: 2px; }
+.glance-line.wind .icon { color: var(--wind); }
+.glance-line.tide .icon { color: var(--sea); }
+.glance-temperature { color: var(--ink); font-size: 28px; font-weight: 600; }
+button.glance .glance-title { color: var(--sea); }
+button.glance .glance-title::after { content: ' ›'; }
+
+.sun { display: grid; gap: 6px; }
+.sun p { display: flex; align-items: center; gap: 10px; }
+.sun .icon { flex-shrink: 0; width: 27px; height: 27px; color: var(--ink); }
+
+details > * + * { margin-top: 16px; }
+summary { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 12px 0; color: var(--ink); font-weight: 600; cursor: pointer; }
 
 /* --- Wind --- */
 .chart .gusts { fill: var(--wind); opacity: 0.2; }
 .chart .wind { fill: none; stroke: var(--wind); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .chart .arrow { fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-#wind-chart .pointer-dot { fill: var(--wind); }
+.wind-chart .pointer-dot { fill: var(--wind); }
 .legend { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; }
 .legend span { width: 18px; }
 .key-wind { height: 2px; background: var(--wind); }

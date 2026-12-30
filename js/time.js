@@ -29,8 +29,18 @@ export function days(time, count) {
     return starts;
 }
 
-export function formatDuration(milliseconds) {
-    const minutes = Math.round(milliseconds / MINUTE);
-    if (minutes < 60) return `${minutes}\u00a0min`;
-    return `${Math.floor(minutes / 60)}\u00a0h\u00a0${String(minutes % 60).padStart(2, '0')}`;
+// The time at which clocks show the given hour of a day, even when they change that day
+export function atHour(day, hour) {
+    const time = day + hour * HOUR;
+    return time + (hour - Number(clock(time).split(':')[0])) * HOUR;
+}
+
+// For what is only known within several minutes
+export const formatAbout = time => formatTime(Math.round(time / (5 * MINUTE)) * 5 * MINUTE);
+
+export function formatAboutDuration(milliseconds) {
+    const minutes = Math.max(5, Math.round(milliseconds / MINUTE / 5) * 5);
+    if (minutes < 60) return `${minutes}\u00a0minutes`;
+    const halves = Math.round(minutes / 30);
+    return `${halves === 2 ? 'an' : `${Math.floor(halves / 2)}${halves % 2 ? '½' : ''}`}\u00a0hour${halves === 2 ? '' : 's'}`;
 }

@@ -16,12 +16,13 @@ const KINDS = [
     [[95, 96, 99], 'Thunderstorm', 'storm'],
 ];
 
+const DAY_TEXTS = { Clear: 'Sunny', 'Mostly clear': 'Mostly sunny' };
 const NIGHT_ICONS = { sun: 'moon', partly: 'partly-night' };
 const DIRECTIONS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
 
 export function describeWeather(code, isDay = true) {
     const [, text, icon] = KINDS.find(([codes]) => codes.includes(code)) || [null, 'Unknown', 'cloud'];
-    return { text, icon: isDay ? icon : NIGHT_ICONS[icon] || icon };
+    return isDay ? { text: DAY_TEXTS[text] || text, icon } : { text, icon: NIGHT_ICONS[icon] || icon };
 }
 
 // Where the wind comes from
