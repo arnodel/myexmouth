@@ -1,14 +1,14 @@
-/* The sea is always teal. The red of the cliffs is for "now" and for warnings. */
+/* The sea is always teal, and the wind purple. The red of the cliffs is for "now" and for warnings. */
 :root {
     color-scheme: light dark;
     --ground: #edf3f3; --card: #ffffff; --line: #d5e0e1; --ink: #12303a; --text: #35505a; --faint: #5b727a;
-    --sea: #0f7a8a; --cliff: #b4472e; --cliff-soft: #fae9e3; --night: rgba(18, 48, 58, 0.06);
+    --sea: #0f7a8a; --wind: #6a54c0; --cliff: #b4472e; --cliff-soft: #fae9e3; --night: rgba(18, 48, 58, 0.06);
     --tabs: calc(58px + env(safe-area-inset-bottom));
 }
 @media (prefers-color-scheme: dark) {
     :root {
         --ground: #0d1b20; --card: #15272e; --line: #28404a; --ink: #eaf3f4; --text: #bfd0d4; --faint: #8fa5ac;
-        --sea: #4bb3c1; --cliff: #ec8a6b; --cliff-soft: #3b231c; --night: rgba(0, 0, 0, 0.25);
+        --sea: #4bb3c1; --wind: #a695f0; --cliff: #ec8a6b; --cliff-soft: #3b231c; --night: rgba(0, 0, 0, 0.25);
     }
 }
 
@@ -35,35 +35,51 @@ main { max-width: 640px; margin: 0 auto; padding: calc(16px + env(safe-area-inse
 .screen > header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; }
 
 /* --- Tide --- */
-#tide { border-radius: 18px; padding: 18px 0 14px; background: var(--card); overflow: hidden; }
-#tide > :not(#tide-chart) { margin-inline: 18px; }
+#tide, #wind { border-radius: 18px; padding: 18px 0 14px; background: var(--card); overflow: hidden; }
+#tide > :not(.chart), #wind > :not(.chart) { margin-inline: 18px; }
 #tide-now { font-size: 30px; line-height: 1.15; letter-spacing: -0.01em; }
 #tide-next { margin-top: 4px; font-size: 17px; }
-#tide-chart { position: relative; margin-top: 10px; touch-action: pan-y; }
-#tide-chart svg { display: block; width: 100%; height: auto; }
-#tide-chart .night { fill: var(--night); }
-#tide-chart .grid { stroke: var(--line); stroke-width: 1; }
-#tide-chart .water { fill: var(--sea); opacity: 0.14; }
-#tide-chart .curve { fill: none; stroke: var(--sea); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-#tide-chart .now { stroke: var(--cliff); stroke-width: 1.5; }
-#tide-chart .now-dot { fill: var(--cliff); stroke: var(--card); stroke-width: 2; }
-#tide-chart text { fill: var(--faint); font-size: 12px; }
-#tide-chart .turn { fill: var(--ink); font-size: 14px; font-weight: 600; }
-#tide-chart .pointer { stroke: var(--faint); stroke-width: 1; }
-#tide-chart .pointer-dot { fill: var(--sea); stroke: var(--card); stroke-width: 2; }
-#tide-tip { position: absolute; top: 0; border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px; background: var(--card); font-size: 13px; white-space: nowrap; pointer-events: none; }
+.chart { position: relative; margin-top: 10px; touch-action: pan-y; }
+.chart svg { display: block; width: 100%; height: auto; }
+.chart .night { fill: var(--night); }
+.chart .grid { stroke: var(--line); stroke-width: 1; }
+.chart .water { fill: var(--sea); opacity: 0.14; }
+.chart .curve { fill: none; stroke: var(--sea); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .now { stroke: var(--cliff); stroke-width: 1.5; }
+.chart .now-dot { fill: var(--cliff); stroke: var(--card); stroke-width: 2; }
+.chart text { fill: var(--faint); font-size: 12px; }
+.chart .value { fill: var(--ink); font-size: 14px; font-weight: 600; }
+.chart .pointer { stroke: var(--faint); stroke-width: 1; }
+.chart .pointer-dot { fill: var(--sea); stroke: var(--card); stroke-width: 2; }
+.tip { position: absolute; top: 0; border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px; background: var(--card); font-size: 13px; white-space: nowrap; pointer-events: none; }
 #tide-turns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
 #tide-turns li { font-size: 13px; }
 #tide-turns .past { opacity: 0.6; }
 #tide-turns strong { display: block; font-size: 17px; }
 
+/* --- Wind --- */
+.chart .gusts { fill: var(--wind); opacity: 0.2; }
+.chart .wind { fill: none; stroke: var(--wind); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .arrow { fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#wind-chart .pointer-dot { fill: var(--wind); }
+.legend { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; }
+.legend span { width: 18px; }
+.key-wind { height: 2px; background: var(--wind); }
+.key-gusts { height: 12px; margin-left: 12px; border-radius: 3px; background: var(--wind); opacity: 0.2; }
+.day-wind { display: flex; align-items: center; gap: 6px; font-size: 15px; }
+.day-wind .icon { flex-shrink: 0; width: 18px; height: 18px; color: var(--ink); }
+
 /* --- Floods, weather, sea --- */
 .warning { border-radius: 14px; padding: 14px 18px; background: var(--cliff-soft); color: var(--ink); }
 .warning + .warning { margin-top: 8px; }
-.weather-now { display: flex; align-items: center; gap: 14px; }
-.weather-now .icon { flex-shrink: 0; width: 46px; height: 46px; color: var(--ink); }
-.weather-now strong { display: block; font-size: 20px; line-height: 1.25; }
-.hours { display: flex; gap: 4px; margin: 12px -16px 0; padding: 0 16px 6px; overflow-x: auto; scrollbar-width: none; }
+.readings { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.reading { display: flex; gap: 10px; min-width: 0; }
+.reading .icon { flex-shrink: 0; width: 38px; height: 38px; margin-top: 2px; color: var(--ink); }
+.reading strong { display: block; font-size: 30px; line-height: 1.15; }
+.reading small { font-size: 17px; }
+.reading p { font-size: 15px; line-height: 1.35; }
+
+.hours { display: flex; gap: 4px; margin: 0 -16px; padding: 0 16px 6px; overflow-x: auto; scrollbar-width: none; }
 .hours li { flex: 0 0 54px; display: grid; justify-items: center; gap: 3px; font-size: 13px; }
 .hours .icon { width: 25px; height: 25px; color: var(--ink); }
 .hours strong { font-size: 15px; }

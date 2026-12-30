@@ -17,6 +17,7 @@
 <body>
 
 <svg hidden>
+    <symbol id="icon-arrow" viewBox="0 0 24 24"><path d="M12 20.500V4M5.500 10.500L12 4l6.500 6.500"/></symbol>
     <symbol id="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.500"/><path d="M12 2v2.500M12 19.500V22M2 12h2.500M19.500 12H22M4.900 4.900l1.800 1.800M17.300 17.300l1.800 1.800M4.900 19.100l1.800-1.800M17.300 6.700l1.800-1.800"/></symbol>
     <symbol id="icon-moon" viewBox="0 0 24 24"><path d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10z"/></symbol>
     <symbol id="icon-cloud" viewBox="0 0 24 24"><path d="M7 18.500a4 4 0 0 1-.4-8 5.500 5.500 0 0 1 10.700 1A3.500 3.500 0 0 1 17 18.500z"/></symbol>
@@ -45,8 +46,17 @@
         <section id="tide" aria-labelledby="tide-now">
             <h2 id="tide-now"></h2>
             <p id="tide-next"></p>
-            <div id="tide-chart"></div>
+            <div id="tide-chart" class="chart"></div>
             <ol id="tide-turns"></ol>
+        </section>
+
+        <div id="current"></div>
+
+        <section id="wind" aria-labelledby="wind-title" hidden>
+            <h2 id="wind-title">Wind today</h2>
+            <p id="wind-next"></p>
+            <div id="wind-chart" class="chart"></div>
+            <p class="legend" aria-hidden="true"><span class="key-wind"></span>Wind <span class="key-gusts"></span>Gusts</p>
         </section>
 
         <div id="weather"></div>
@@ -56,7 +66,7 @@
     <section id="week" class="screen" hidden>
         <header>
             <h1>The week</h1>
-            <p>Tides, daylight and weather</p>
+            <p>Tides, wind and weather</p>
         </header>
         <div id="week-days"></div>
         <p class="small">Tide times are estimates, worked out from a year of readings of the Exmouth tide gauge. High waters are

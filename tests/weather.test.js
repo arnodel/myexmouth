@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
-import { describeWeather, windDirection } from '../js/weather.js';
+import { arrowAngle, describeWeather, describeWind, windDirection } from '../js/weather.js';
 
 test('every weather code has words, and an icon that exists', () => {
     const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
@@ -16,4 +16,13 @@ test('every weather code has words, and an icon that exists', () => {
 
 test('the wind has a name in every direction', () => {
     assert.deepEqual([0, 22, 23, 236, 359].map(windDirection), ['north', 'north', 'north-east', 'south-west', 'north']);
+});
+
+test('the arrow shows where the wind blows to', () => {
+    assert.deepEqual([0, 90, 270].map(arrowAngle), [180, 270, 90]);
+});
+
+test('the force of the wind follows the Beaufort scale', () => {
+    assert.deepEqual([0, 0.4, 7.4, 7.6, 24, 31.6, 46, 90].map(describeWind),
+        ['Calm', 'Calm', 'Light breeze', 'Gentle breeze', 'Fresh breeze', 'Near gale', 'Gale', 'Hurricane force']);
 });

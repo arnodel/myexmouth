@@ -1,12 +1,12 @@
 // User interface
-import { drawTide, formatLevel } from './chart.js';
+import { drawTide, drawWind, formatLevel } from './chart.js';
 import { groups } from './links.js';
 import { SOURCES, activeFloods, refresh, saved } from './live.js';
 import { canInstallByHand, keepOffline, watchInstallation } from './offline.js';
 import { Tide } from './tide.js';
 import { HOUR, MINUTE, days, formatDay, formatDuration, formatShortDay, formatTime, startOfDay } from './time.js';
 import { VERSION } from './version.js';
-import { describeWeather, windDirection } from './weather.js';
+import { arrowAngle, describeWeather, describeWind, windDirection } from './weather.js';
 
 const HOURS_SHOWN = 24;
 const DAYS_SHOWN = 7;
@@ -27,11 +27,12 @@ function el(name, attributes = {}, ...children) {
     return element;
 }
 
-function icon(name) {
+function icon(name, angle = 0) {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('class', 'icon');
     svg.setAttribute('aria-hidden', 'true');
     svg.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'use')).setAttribute('href', `#icon-${name}`);
+    if (angle) svg.style.transform = `rotate(${angle}deg)`;
     return svg;
 }
 
@@ -45,6 +46,7 @@ function forecastOf(day) {
     return {
         sunrise: daily.sunrise[i] * 1000, sunset: daily.sunset[i] * 1000, code: daily.weather_code[i],
         max: daily.temperature_2m_max[i], min: daily.temperature_2m_min[i], rain: daily.precipitation_probability_max[i],
+        wind: daily.wind_speed_10m_max[i], gust: daily.wind_gusts_10m_max[i], direction: daily.wind_direction_10m_dominant[i],
     };
 }
 
@@ -77,14 +79,45 @@ function showFloods() {
     if (!active.length) $('floods').append(el('p', { class: 'small' }, 'No flood warnings around Exmouth'));
 }
 
-function showWeather(now) {
+// Temperature and wind, side by side
+function showCurrent(now) {
     if (!live.weather) {
-        $('weather').replaceChildren(el('p', {}, failed.has('weather') ? 'The weather is not available. It will come back with a connection.' : 'Loading the weather…'));
+        $('current').replaceChildren(el('p', {}, failed.has('weather') ? 'The weather and the wind are not available. They will come back with a connection.' : 'Loading the weather…'));
         return;
     }
-    const { time, data: { current, hourly } } = live.weather;
+    const { time, data: { current } } = live.weather;
     const { text, icon: name } = describeWeather(current.weather_code, current.is_day === 1);
-    const wind = `Wind ${Math.round(current.wind_speed_10m)} mph from the ${windDirection(current.wind_direction_10m)}, gusts ${Math.round(current.wind_gusts_10m)}`;
+    const direction = windDirection(current.wind_direction_10m);
+    const reading = (picture, value, unit, ...lines) => el('div', { class: 'reading' }, picture,
+        el('div', {}, el('strong', {}, value, el('small', {}, unit)), ...lines.map(line => el('p', {}, line))));
+    $('current').replaceChildren(
+        el('div', { class: 'readings' },
+            reading(icon(name), degrees(current.temperature_2m), '', text, `Feels like ${degrees(current.apparent_temperature)}`),
+            reading(icon('arrow', arrowAngle(current.wind_direction_10m)), `${Math.round(current.wind_speed_10m)}`, ' mph', `From the ${direction}`, `Gusts ${Math.round(current.wind_gusts_10m)} mph`)),
+        now - time > STALE ? el('p', { class: 'small' }, `As of ${formatTime(time)}`) : '');
+}
+
+function showWind(now) {
+    const [from, to] = days(now, 2);
+    const hourly = live.weather?.data.hourly;
+    const hours = (hourly?.time ?? []).map((time, i) => ({
+        time: time * 1000, speed: hourly.wind_speed_10m[i], gust: hourly.wind_gusts_10m[i], direction: hourly.wind_direction_10m[i],
+    })).filter(({ time, speed, gust }) => time >= from && time <= to && speed !== null && gust !== null);
+    const isComplete = hours[0]?.time === from && hours.at(-1).time > now;
+    $('wind').hidden = !isComplete;
+    if (!isComplete) return;
+    const strongest = hours.filter(({ time }) => time > now).reduce((best, hour) => (hour.gust > best.gust ? hour : best));
+    const force = describeWind(live.weather.data.current.wind_speed_10m);
+    $('wind-next').textContent = `${force} now. Gusts up to ${Math.round(strongest.gust)} mph later, around ${formatTime(strongest.time)}`;
+    drawWind($('wind-chart'), hours, { from, to, now, daylight: forecastOf(from) });
+}
+
+function showWeather(now) {
+    if (!live.weather) {
+        $('weather').replaceChildren();
+        return;
+    }
+    const { hourly } = live.weather.data;
     const first = hourly.time.findIndex(hour => hour * 1000 > now);
     const hours = first < 0 ? [] : hourly.time.slice(first, first + HOURS_SHOWN).map((hour, i) => el('li', {},
         formatTime(hour * 1000),
@@ -92,10 +125,6 @@ function showWeather(now) {
         el('strong', {}, degrees(hourly.temperature_2m[first + i])),
         el('span', { title: 'Chance of rain' }, `${hourly.precipitation_probability[first + i] ?? 0}%`)));
     $('weather').replaceChildren(
-        el('div', { class: 'weather-now' }, icon(name), el('div', {},
-            el('strong', {}, `${degrees(current.temperature_2m)}, ${text.toLowerCase()}`),
-            el('p', {}, `Feels like ${degrees(current.apparent_temperature)}. ${wind}`),
-            now - time > STALE ? el('p', { class: 'small' }, `As of ${formatTime(time)}`) : null)),
         el('ol', { class: 'hours', tabindex: '0', 'aria-label': 'Next hours: weather, temperature and chance of rain' }, ...hours),
         el('p', { class: 'small' }, 'Next 24 hours, with the chance of rain'));
 }
@@ -119,6 +148,8 @@ function showWeek(now) {
             el('div', { class: 'day-header' }, el('h2', {}, i === 0 ? 'Today' : formatShortDay(from)),
                 ...forecast ? [icon(weather.icon), el('span', {}, `${degrees(forecast.max)} / ${degrees(forecast.min)}`)] : []),
             el('ol', {}, ...tide.turns(from, starts[i + 1]).map(turn => turnItem(turn))),
+            forecast && el('p', { class: 'day-wind' }, icon('arrow', arrowAngle(forecast.direction)),
+                `${Math.round(forecast.wind)} mph from the ${windDirection(forecast.direction)}, gusts ${Math.round(forecast.gust)}`),
             forecast && el('p', { class: 'small' }, `${weather.text}, ${forecast.rain ?? 0}% chance of rain. Daylight ${formatTime(forecast.sunrise)} to ${formatTime(forecast.sunset)}`));
     }));
 }
@@ -131,6 +162,8 @@ function show() {
         showWeek(now);
     }
     showFloods();
+    showCurrent(now);
+    showWind(now);
     showWeather(now);
     showSea(now);
 }

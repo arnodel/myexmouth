@@ -8,21 +8,21 @@
 // The live information does not go through here: js/live.js keeps the last answers itself.
 
 const FILES = {
-    'css/style.css': 'sha256-2/O3GZhPpHlqHwDi4IbJ6H4Sju/aFJkrLXxNm94YI9o=',
+    'css/style.css': 'sha256-TVn0GFAw0rNEbNtBPVK1Q8l8T6nFuVEsb5wHNaZitcM=',
     'icons/icon-180.png': 'sha256-Ng5lNt42WX9KkU/l+QMbw0EM4dvfg1UjtE0l2vhTnlM=',
     'icons/icon-192.png': 'sha256-+Kvqc7cq3PXyVaqPYWrOV7DINNO+WNNvTvq8Vt3c/Tk=',
     'icons/icon-512.png': 'sha256-+mFpE8VIG1uVauICCoF0E73FUoiXujCWaifNLWTuQxQ=',
     'icons/icon.svg': 'sha256-0rxIbEYqlo/kEmDhjZyyqfJdgq3UbUe5RUlxzvDy9yg=',
-    'index.html': 'sha256-GxgZFSJVTSm9W3zh1JbkE/edvHUJJwWyndVrbgbxFv4=',
-    'js/app.js': 'sha256-/JPC6WZwodVvliJllr/DjbUxHXBBwQpWrYJUZ0ZUZTM=',
-    'js/chart.js': 'sha256-1NCXl2pNHrqv4E25mTUpg/LrbAWhXGQicCYVewUZ/RI=',
+    'index.html': 'sha256-lI8Fb7zUFgFj/dBCC1Ib7/oMxCak317tTwZzXaia8ew=',
+    'js/app.js': 'sha256-utoRIW8A/BGtqUzMQwvkWWpcQyONHdf8/tTCJ89xgig=',
+    'js/chart.js': 'sha256-pU8n1r59KZmKf+uPR6w0SAnSfzaN2hzMkl7l9NdoCO8=',
     'js/links.js': 'sha256-aBcrNiZZJ30cEj2Dsm7b8ArCjmnRp3TyybnVzP/YuQE=',
-    'js/live.js': 'sha256-3VhmXRuIJ82nAZuF28NW+ue6I0ZJl9erPpzFMRZtYhk=',
+    'js/live.js': 'sha256-phJ6L56YwgqALDuxsWgZGkXuYmD2J00b/xqYlkIexhk=',
     'js/offline.js': 'sha256-QVMN6jfyDN6itvcUDYCrcJO0AM19M3VEOtklC7d6uWw=',
     'js/tide.js': 'sha256-+exSSSGTPVgvxgZ0qDtx4PzImQsgRx6wVYOem1RmMPY=',
     'js/time.js': 'sha256-k+drPMQwkAgoUh6SP9rOuN7ucoAT0ViZi7M8YHxTFTs=',
-    'js/version.js': 'sha256-t3xx0XLSZpycYvcaSfD1SY+FTMl2VaDjY+cWN0MdNq0=',
-    'js/weather.js': 'sha256-+vLZRligYiVPvxJ89GXHR33f6obHTi2PFKAkvZoOXAg=',
+    'js/version.js': 'sha256-zNpiAEe/tDxoxRuMfAJkbir17s8f/r4SH5eMrRD2nIo=',
+    'js/weather.js': 'sha256-pTQDQ/md0UHX8eeq5KI5T9NS4bb4uEahM5DGUyjLRtY=',
     'manifest.webmanifest': 'sha256-V4X2jolyKiwXKPICCLLK4RQXGJgWv56xoNoi8hZITYE=',
     'tides.json': 'sha256-fYVgb4/lGnwgpvA4AQYq+FoCfztetGBr/HRxgV7iNOo=',
 }; // written by `npm run stamp`

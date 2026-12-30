@@ -26,3 +26,14 @@ export function describeWeather(code, isDay = true) {
 
 // Where the wind comes from
 export const windDirection = degrees => DIRECTIONS[Math.round(degrees / 45) % 8];
+
+// How much to turn an arrow that points up, for it to show where the wind blows to
+export const arrowAngle = degrees => (degrees + 180) % 360;
+
+// The Beaufort scale: the lowest speed of each force, in mph
+const FORCES = [
+    [73, 'Hurricane force'], [64, 'Violent storm'], [55, 'Storm'], [47, 'Severe gale'], [39, 'Gale'], [32, 'Near gale'], [25, 'Strong breeze'],
+    [19, 'Fresh breeze'], [13, 'Moderate breeze'], [8, 'Gentle breeze'], [4, 'Light breeze'], [1, 'Light air'], [0, 'Calm'],
+];
+
+export const describeWind = speed => FORCES.find(([from]) => Math.round(speed) >= from)[1];

@@ -10,11 +10,11 @@ export const SOURCES = {
     weather: {
         url: `https://api.open-meteo.com/v1/forecast?${PLACE}&timezone=Europe%2FLondon&timeformat=unixtime&wind_speed_unit=mph&forecast_days=7`
             + '&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,wind_gusts_10m,wind_direction_10m'
-            + '&hourly=temperature_2m,precipitation_probability,weather_code,is_day'
-            + '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset',
+            + '&hourly=temperature_2m,precipitation_probability,weather_code,is_day,wind_speed_10m,wind_gusts_10m,wind_direction_10m'
+            + '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant',
         refresh: 15 * MINUTE,
         expiry: 6 * HOUR, // too old to be called the current weather
-        isValid: data => Array.isArray(data.hourly?.time) && Array.isArray(data.daily?.sunrise) && !!data.current,
+        isValid: data => Array.isArray(data.hourly?.wind_gusts_10m) && Array.isArray(data.daily?.sunrise) && !!data.current,
     },
     sea: {
         url: `https://marine-api.open-meteo.com/v1/marine?${OFFSHORE}&current=wave_height,sea_surface_temperature`,
