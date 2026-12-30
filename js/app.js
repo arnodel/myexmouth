@@ -16,7 +16,6 @@ const WAKING = [5, 23]; // hours: tides of the night are only on the chart
 const DAYS_SHOWN = 7;
 const TURNING = 15 * MINUTE; // around high and low water, the sea hardly moves
 const INVITE_CLOSED = 'exmouth-invite-closed'; // localStorage key
-const DETAILS_OPEN = 'exmouth-details-open'; // localStorage key
 const STALE = HOUR; // when to say how old the weather is
 
 const $ = id => document.getElementById(id);
@@ -284,19 +283,6 @@ function showInstall(openPrompt) {
     }
 }
 
-// The numbers stay open, or closed, on both days and the next times too
-function watchDetails() {
-    const all = document.querySelectorAll('details');
-    for (const details of all) {
-        details.open = localStorage.getItem(DETAILS_OPEN) === 'yes';
-        details.addEventListener('toggle', () => {
-            localStorage.setItem(DETAILS_OPEN, details.open ? 'yes' : 'no');
-            for (const other of all) if (other.open !== details.open) other.open = details.open;
-            show(); // the chart was hidden, without a width
-        });
-    }
-}
-
 function openTab(name) {
     for (const screen of document.querySelectorAll('.screen')) screen.hidden = screen.id !== name;
     for (const button of document.querySelectorAll('nav button')) {
@@ -310,7 +296,6 @@ function openTab(name) {
 async function start() {
     for (const name of Object.keys(SOURCES)) live[name] = saved(name);
     showLinks();
-    watchDetails();
     for (const button of document.querySelectorAll('nav button')) button.addEventListener('click', () => openTab(button.dataset.tab));
     openTab('today');
 

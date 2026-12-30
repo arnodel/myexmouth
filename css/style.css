@@ -93,8 +93,9 @@ button.glance .glance-title::after { content: ' ›'; }
 .sun p { display: flex; align-items: center; gap: 10px; }
 .sun .icon { flex-shrink: 0; width: 27px; height: 27px; color: var(--ink); }
 
-details > * + * { margin-top: 16px; }
-summary { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 12px 0; color: var(--ink); font-weight: 600; cursor: pointer; }
+.more { display: grid; gap: 16px; border-top: 1px solid var(--line); padding-top: 16px; }
+.more > * { min-width: 0; }
+.more > :empty { display: none; }
 
 /* --- Wind --- */
 .chart .gusts { fill: var(--wind); opacity: 0.2; }

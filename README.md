@@ -7,7 +7,7 @@ Tides, weather and useful things for people who live in Exmouth, or visit it.
 - See whether the tide is coming in or going out, and when it turns, even without a connection
 - The rest of the day in a few words: sky, wind, how cold it feels, and tide
 - The same for tomorrow. From 5 pm, tomorrow morning is on the first screen too
-- All the numbers, for those who want them: speed, gusts and direction of the wind, hourly weather, height of the tide
+- In detail, further down: speed, gusts and direction of the wind, hourly weather, height of the tide
 - Sunrise, sunset, and when it is light enough for a walk, also without a connection
 - Weather for the next hours, temperature of the sea, height of the waves
 - Flood warnings within 8 km
