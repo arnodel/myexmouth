@@ -62,7 +62,7 @@ main { max-width: 640px; margin: 0 auto; padding: calc(16px + env(safe-area-inse
 .invite img { border-radius: 12px; }
 .invite p { font-size: 15px; }
 .actions { grid-column: 1 / -1; display: flex; gap: 8px; }
-#invite-no { border: none; padding: 11px 14px; background: none; font-weight: 600; }
+#invite-no, .plain { border: none; padding: 11px 14px; background: none; font-weight: 600; }
 #install { display: grid; gap: 10px; }
 dialog { max-width: min(420px, calc(100vw - 32px)); border: none; border-radius: 18px; padding: 22px; background: var(--card); color: var(--text); }
 dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
@@ -96,6 +96,20 @@ button.glance .glance-title::after { content: ' ›'; }
 .more { display: grid; gap: 16px; border-top: 1px solid var(--line); padding-top: 16px; }
 .more > * { min-width: 0; }
 .more > :empty { display: none; }
+
+/* --- Bins --- */
+.sun button { border: none; padding: 0; background: none; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
+#your-bins { display: grid; gap: 10px; }
+#your-bins li { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); padding: 9px 0; }
+#your-bins li span { text-align: right; }
+#bins-form { display: grid; gap: 20px; margin-top: 14px; }
+fieldset { min-width: 0; margin: 0; border: none; padding: 0; }
+legend { padding: 0; color: var(--ink); font-weight: 600; }
+.choices { display: grid; gap: 8px; margin-top: 10px; }
+.choices label { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; cursor: pointer; }
+.choices label:has(:checked) { border-color: var(--sea); box-shadow: inset 0 0 0 1px var(--sea); }
+.choices input { flex-shrink: 0; width: 18px; height: 18px; margin: 0; accent-color: var(--sea); }
+.main:disabled { opacity: 0.45; cursor: default; }
 
 /* --- Wind --- */
 .chart .gusts { fill: var(--wind); opacity: 0.2; }

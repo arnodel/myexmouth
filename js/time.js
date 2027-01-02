@@ -14,6 +14,9 @@ export const formatDay = format({ weekday: 'long', day: 'numeric', month: 'long'
 export const formatShortDay = format({ weekday: 'short', day: 'numeric', month: 'short' });
 const clock = format({ hourCycle: 'h23', hour: 'numeric', minute: 'numeric', second: 'numeric' });
 
+// The date, like 2026-12-31
+export const dateOf = time => new Date(time).toLocaleDateString('sv', { timeZone: ZONE });
+
 export function startOfDay(time) {
     const [hours, minutes, seconds] = clock(time).split(':').map(Number);
     const start = Math.floor(time / 1000) * 1000 - hours * HOUR - minutes * MINUTE - seconds * 1000;

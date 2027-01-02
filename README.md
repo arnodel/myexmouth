@@ -12,6 +12,7 @@ Tides, weather and useful things for people who live in Exmouth, or visit it.
 - Weather for the next hours, temperature of the sea, height of the waves
 - Flood warnings within 8 km
 - Tides, wind, daylight and weather for the week
+- Bin days: what to put out tonight, and the collections that holidays move. Nobody sees the day that people choose
 - Links for trains, buses, bins, bathing water, events and emergencies
 - Install it on a phone: a card on the first screen offers it, where it is possible
 
@@ -34,6 +35,7 @@ try it offline, use port 8191.
 | `js/chart.js` | Draws the tide and the wind of the day |
 | `js/glance.js` | Sums up the parts of a day in a few words |
 | `js/live.js` | Weather, sea and flood warnings, and how long the last answers can be trusted |
+| `js/bins.js` | Works out the bin days, with the holiday changes to complete by hand |
 | `js/weather.js` | Puts the weather and the wind into words and icons |
 | `js/links.js` | The "Useful" tab, edited by hand |
 | `js/time.js` | Dates and times in Exmouth, wherever the user is |
@@ -55,6 +57,12 @@ high waters, and 30 for low waters. A storm surge can shift the times further, a
 - The gauge can't measure below about -1.45 m, so the lowest low waters are extrapolated.
 - Heights are relative to the average sea level, and not to the chart datum of printed tide tables.
 - Run `gauge` every month or so, and `tides` once a year, as the tide slowly changes over 18.6 years.
+
+## Bin days
+
+East Devon District Council has no API for them. The app asks for the usual day and for one rubbish day, and works out
+the others. When the council announces how a holiday moves the collections, add it to `MOVED` in `js/bins.js`, and move
+`KNOWN_UNTIL` forward if it is about Christmas. Until then, the app says that the holiday might change the day.
 
 ## Releasing
 

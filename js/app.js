@@ -1,4 +1,5 @@
 // User interface
+import { COUNCIL_PAGE, WEEKDAYS, addDays, collections, contents, isValid, notice } from './bins.js';
 import { drawTide, drawWind, formatLevel } from './chart.js';
 import { feelWords, partsLeft, partsOf, sumUp, windWords } from './glance.js';
 import { groups } from './links.js';
@@ -6,7 +7,7 @@ import { SOURCES, activeFloods, refresh, saved } from './live.js';
 import { canInstallByHand, keepOffline, watchInstallation } from './offline.js';
 import { daylight } from './sun.js';
 import { Tide } from './tide.js';
-import { HOUR, MINUTE, atHour, days, formatAbout, formatAboutDuration, formatDay, formatShortDay, formatTime, startOfDay } from './time.js';
+import { HOUR, MINUTE, atHour, dateOf, days, formatAbout, formatAboutDuration, formatDay, formatShortDay, formatTime, startOfDay } from './time.js';
 import { VERSION } from './version.js';
 import { arrowAngle, describeWeather, describeWind, windDirection } from './weather.js';
 
@@ -16,6 +17,8 @@ const WAKING = [5, 23]; // hours: tides of the night are only on the chart
 const DAYS_SHOWN = 7;
 const TURNING = 15 * MINUTE; // around high and low water, the sea hardly moves
 const INVITE_CLOSED = 'exmouth-invite-closed'; // localStorage key
+const BINS = 'exmouth-bins'; // localStorage key: the bin day, or 'no' for people who don't want it
+const BINS_LISTED = 6; // collections on the Useful tab
 const STALE = HOUR; // when to say how old the weather is
 
 const $ = id => document.getElementById(id);
@@ -212,7 +215,110 @@ function showSea() {
     $('sea').replaceChildren(facts.length ? el('dl', { class: 'facts' }, ...facts.map(([name, value]) => el('div', {}, el('dt', {}, name), el('dd', {}, value)))) : '');
 }
 
+const savedBins = () => {
+    try {
+        const bins = JSON.parse(localStorage.getItem(BINS));
+        return isValid(bins) ? bins : null;
+    } catch {
+        return null;
+    }
+};
+const noon = day => Date.parse(`${day}T12:00:00Z`);
+const weekdayOf = day => formatDay(noon(day)).split(' ')[0];
+
+// When a holiday might move a collection
+const unsureNote = ({ isUnsure }) => (isUnsure ? el('span', { class: 'small' }, ' The bank holiday may change this day: ',
+    el('a', { href: COUNCIL_PAGE, target: '_blank', rel: 'noopener' }, 'check with the council'), '.') : null);
+
+function showBins(now) {
+    const bins = savedBins();
+    const today = dateOf(now);
+    $('bins-soon').replaceChildren();
+    $('bins').replaceChildren();
+    $('tomorrow-bins').replaceChildren();
+    $('bins-usual').textContent = bins ? `Your usual day is ${WEEKDAYS[bins.weekday]}.` : 'Choose your usual day once, and the app tells you when to put them out, and which ones.';
+    $('bins-list').replaceChildren(...bins ? collections(bins, today, BINS_LISTED).map(collection => el('li', {},
+        el('strong', {}, formatShortDay(noon(collection.day))),
+        el('span', {}, capitalize(contents(collection)), collection.isUnsure ? el('span', { class: 'small' }, ' (holiday: may change)') : null))) : []);
+    $('bins-set').textContent = bins ? 'Change' : 'Set your bin day';
+    if (!bins) {
+        if (localStorage.getItem(BINS) === 'no') return;
+        const button = el('button', {}, 'When are your bins collected?');
+        button.addEventListener('click', openBins);
+        $('bins').replaceChildren(el('p', {}, icon('bin'), button));
+        return;
+    }
+
+    const isAfternoon = now >= atHour(startOfDay(now), 12);
+    const { kind, collection } = notice(bins, today, isAfternoon);
+    const { day, usual } = collection;
+    const what = capitalize(contents(collection));
+    const [title, text] = {
+        out: ['Bins out tonight', `${what}. Collected from 6 am tomorrow.`],
+        tomorrow: ['Bin day tomorrow', `${what}. To put out by 6 am.`],
+        today: ['Bin day today', `${what}.`],
+        moved: [isAfternoon ? 'No bins tonight' : 'No bins today', `${weekdayOf(usual)}’s collection moves to ${formatDay(noon(day))}, because of the holidays.`],
+        later: [],
+    }[kind];
+    if (title) {
+        $('bins-soon').replaceChildren(el('div', { class: 'glance' }, icon('bin'), el('span', { class: 'glance-text' }, el('strong', {}, title), el('span', {}, text, unsureNote(collection)))));
+    } else {
+        $('bins').replaceChildren(el('p', {}, icon('bin'), el('span', {}, el('strong', {}, `Bins ${formatDay(noon(day))}`), day === usual ? '' : `, not ${weekdayOf(usual)}`, `: ${contents(collection)}.`, unsureNote(collection))));
+    }
+    const tomorrow = addDays(today, 1);
+    const [next] = collections(bins, tomorrow, 1);
+    if (next.day === tomorrow) $('tomorrow-bins').replaceChildren(el('p', {}, icon('bin'), el('span', {}, el('strong', {}, 'Bin day'), `, by 6 am: ${contents(next)}.`, unsureNote(next))));
+}
+
+const binsLine = (bins, day) => {
+    const [next] = bins ? collections(bins, day, 1) : [];
+    return next?.day === day ? el('p', { class: 'day-wind' }, icon('bin'), `Bins: ${contents(next)}${next.isUnsure ? ' (holiday: may change)' : ''}`) : null;
+};
+
+// Asks for the usual day, then which of the next three collections takes the rubbish
+function openBins() {
+    const bins = savedBins();
+    const today = dateOf(Date.now());
+    const choice = (name, value, text, isChecked) => {
+        const input = el('input', { type: 'radio', name, value });
+        input.checked = isChecked;
+        return el('label', {}, input, el('span', {}, text));
+    };
+    const showDates = (weekday, rubbish) => {
+        const next = collections({ weekday, rubbish }, today, 3);
+        $('bins-dates').replaceChildren(...next.map(({ day, usual, hasRubbish }) => choice('rubbish', usual, `${formatDay(noon(day))}${day === usual ? '' : ` (not ${weekdayOf(usual)})`}`, !!hasRubbish)),
+            choice('rubbish', '', 'I don’t know', !!bins && bins.weekday === weekday && rubbish === null));
+        $('bins-rubbish').hidden = false;
+    };
+    $('bins-weekdays').replaceChildren(...WEEKDAYS.map((name, i) => choice('weekday', i, name, bins?.weekday === i)));
+    $('bins-dates').replaceChildren();
+    $('bins-rubbish').hidden = true;
+    if (bins) showDates(bins.weekday, bins.rubbish);
+    const checkForm = () => { $('bins-save').disabled = !$('bins-form').querySelector('[name=rubbish]:checked'); };
+    $('bins-weekdays').onchange = ({ target }) => {
+        showDates(Number(target.value), null);
+        checkForm();
+        $('bins-rubbish').scrollIntoView({ block: 'nearest' });
+    };
+    $('bins-dates').onchange = checkForm;
+    checkForm();
+    $('bins-council').href = COUNCIL_PAGE;
+    $('bins-forget').textContent = bins ? 'Forget my day' : 'Not for me';
+    $('bins-dialog').showModal();
+}
+
+// answer is the value of the button that closes the dialog
+function saveBins(answer) {
+    if (answer === 'save') {
+        const { weekday, rubbish } = Object.fromEntries(new FormData($('bins-form')));
+        localStorage.setItem(BINS, JSON.stringify({ weekday: Number(weekday), rubbish: rubbish || null }));
+    }
+    if (answer === 'forget') localStorage.setItem(BINS, 'no');
+    show();
+}
+
 function showWeek(now) {
+    const bins = savedBins();
     const starts = days(now, DAYS_SHOWN + 1);
     $('week-days').replaceChildren(...starts.slice(0, -1).map((from, i) => {
         const forecast = forecastOf(from);
@@ -225,7 +331,8 @@ function showWeek(now) {
             forecast && el('p', { class: 'day-wind' }, icon('arrow', arrowAngle(forecast.direction)),
                 `${Math.round(forecast.wind)} mph from the ${windDirection(forecast.direction)}, gusts ${Math.round(forecast.gust)}`),
             forecast && el('p', { class: 'small' }, `${weather.text}, ${forecast.rain ?? 0}% chance of rain`),
-            el('p', { class: 'small' }, `Sunrise ${formatTime(sunrise)}, sunset ${formatTime(sunset)}`));
+            el('p', { class: 'small' }, `Sunrise ${formatTime(sunrise)}, sunset ${formatTime(sunset)}`),
+            binsLine(bins, dateOf(from)));
     }));
 }
 
@@ -241,6 +348,7 @@ function show() {
     }
     showGlance(now);
     showSun(now);
+    showBins(now);
     showFloods();
     showCurrent();
     showWind('wind', today, tomorrow, now);
@@ -297,6 +405,8 @@ async function start() {
     for (const name of Object.keys(SOURCES)) live[name] = saved(name);
     showLinks();
     for (const button of document.querySelectorAll('nav button')) button.addEventListener('click', () => openTab(button.dataset.tab));
+    $('bins-set').addEventListener('click', openBins);
+    $('bins-form').addEventListener('submit', ({ submitter }) => saveBins(submitter?.value));
     openTab('today');
 
     $('version').textContent = `Version of ${VERSION.date} (${VERSION.code})`;
